@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Catálogo & Pedidos Flash WhatsApp</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; }
+    .bottom-sheet { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+    .cart-pill { animation: bounce 0.3s ease; }
+    @keyframes bounce { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+  </style>
+</head>
+<body class="text-slate-800 pb-28">
+
+  <!-- Selector de Nicho Demo (Para que le muestres a cualquier tipo de negocio) -->
+  <div class="bg-slate-900 text-white px-4 py-2 text-xs flex items-center justify-between sticky top-0 z-50 shadow-md">
+    <div class="flex items-center space-x-2">
+      <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span class="font-semibold text-slate-200">Demostración en vivo:</span>
+    </div>
+    <select id="nicheSelector" onchange="switchNiche(this.value)" class="bg-slate-800 border border-slate-700 text-emerald-400 font-semibold rounded px-2 py-1 outline-none text-xs">
+      <option value="repuestos">🚗 Repuestos de Autos</option>
+      <option value="comida">🍔 Comida / Hamburguesas</option>
+      <option value="farmacia">💊 Farmacia / Cuidado</option>
+    </select>
+  </div>
+
+  <!-- Header del Negocio -->
+  <header class="bg-white border-b border-slate-200 px-4 py-4 sticky top-8 z-40 shadow-sm">
+    <div class="max-w-md mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div id="bizLogo" class="w-12 h-12 rounded-xl bg-emerald-600 flex items-center justify-center text-white text-xl font-bold shadow-sm">
+          <i class="fa-solid fa-car"></i>
+        </div>
+        <div>
+          <h1 id="bizName" class="font-bold text-base text-slate-900 leading-tight">AutoRepuestos Express</h1>
+          <p id="bizSubtitle" class="text-xs text-slate-500 flex items-center mt-0.5">
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span> Abierto hoy • Envíos rápidos
+          </p>
+        </div>
+      </div>
+      <a href="javascript:void(0)" onclick="openWhatsAppDirect()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center">
+        <i class="fa-brands fa-whatsapp text-emerald-600 text-sm mr-1"></i> Chat
+      </a>
+    </div>
+
+    <!-- Buscador de Productos -->
+    <div class="max-w-md mx-auto mt-3">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+        <input type="text" id="searchInput" oninput="filterProducts()" placeholder="Buscar producto o repuesto..." 
+               class="w-full pl-9 pr-3 py-2 text-xs bg-slate-100 border border-slate-200 rounded-xl focus:bg-white focus:ring-1 focus:ring-emerald-500 focus:outline-none transition-all">
+      </div>
+    </div>
+
+    <!-- Categorías (Pills) -->
+    <div class="max-w-md mx-auto mt-3 flex space-x-2 overflow-x-auto pb-1 scrollbar-none" id="categoryPills">
+      <!-- Se llenan con JS -->
+    </div>
+  </header>
+
+  <!-- Lista de Productos -->
+  <main class="max-w-md mx-auto px-4 mt-4">
+    <div class="grid grid-cols-2 gap-3" id="productsGrid">
+      <!-- Se llenan con JS -->
+    </div>
+  </main>
+
+  <!-- Barra Flotante de Carrito / Pedido -->
+  <div id="cartBar" class="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-40 hidden">
+    <button onclick="openCheckoutModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white p-4 rounded-2xl shadow-xl shadow-emerald-600/30 flex items-center justify-between transition-all">
+      <div class="flex items-center space-x-2">
+        <span id="cartCountBadge" class="bg-white text-emerald-700 font-extrabold text-xs px-2.5 py-1 rounded-full">0</span>
+        <span class="font-bold text-sm">Ver mi Pedido</span>
+      </div>
+      <div class="flex items-center space-x-1">
+        <span class="text-xs opacity-80">Total:</span>
+        <span id="cartTotalDisplay" class="font-extrabold text-base">$0.00</span>
+        <i class="fa-solid fa-chevron-right text-xs ml-1 opacity-70"></i>
+      </div>
+    </button>
+  </div>
+
+  <!-- Modal / Pantalla de Checkout para WhatsApp -->
+  <div id="checkoutModal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden backdrop-blur-sm">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom duration-200">
+      
+      <!-- Modal Header -->
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 class="font-bold text-base text-slate-900">Resumen del Pedido</h2>
+          <p class="text-xs text-slate-500">Se enviará formateado directo al WhatsApp del dueño</p>
+        </div>
+        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center hover:bg-slate-300">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Items en el Carrito -->
+      <div class="p-4 overflow-y-auto divide-y divide-slate-100 flex-1 max-h-48" id="cartItemsList">
+        <!-- Se llena con JS -->
+      </div>
+
+      <!-- Formulario de Entrega -->
+      <div class="p-4 bg-slate-50 border-t border-slate-100 space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Completo *</label>
+          <input type="text" id="custName" placeholder="Ej: Carlos Pérez" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Entrega</label>
+            <select id="custDelivery" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none">
+              <option value="Delivery / Envío a Domicilio">🛵 Envío a Domicilio</option>
+              <option value="Retiro en Tienda">🏬 Retiro en Tienda</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Método de Pago</label>
+            <select id="custPayment" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none">
+              <option value="Pago Móvil / Transferencia">📱 Pago Móvil</option>
+              <option value="Efectivo en Dólares ($)">💵 Efectivo ($)</option>
+              <option value="Zelle / Binance">💳 Zelle / Binance</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Dirección o Referencia</label>
+          <input type="text" id="custAddress" placeholder="Ej: Av. Principal, Res. Don Ángel, Apto 4B" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+        </div>
+      </div>
+
+      <!-- Botón de Envío por WhatsApp -->
+      <div class="p-4 bg-white border-t border-slate-200">
+        <div class="flex justify-between items-baseline mb-3">
+          <span class="text-xs font-bold text-slate-500 uppercase">Total a Pagar:</span>
+          <span id="modalTotalDisplay" class="font-extrabold text-xl text-emerald-600">$0.00</span>
+        </div>
+        <button onclick="sendOrderViaWhatsApp()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white rounded-xl font-bold text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/30 transition-all">
+          <i class="fa-brands fa-whatsapp text-lg"></i>
+          <span>Confirmar y Enviar por WhatsApp</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Datos de los 3 Nichos para Demostración Instantánea
+    const DATABASE = {
+      repuestos: {
+        name: "AutoRepuestos El Trébol",
+        phone: "+584120000000", // Teléfono del negocio
+        currency: "$",
+        logoIcon: "fa-car",
+        categories: ["Todos", "Baterías", "Aceites", "Frenos", "Filtros"],
+        products: [
+          { id: 1, category: "Baterías", name: "Batería Duncan 800A", price: 85.00, img: "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=400&q=80" },
+          { id: 2, category: "Aceites", name: "Aceite Castrol 20W-50 1L", price: 9.50, img: "https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=400&q=80" },
+          { id: 3, category: "Frenos", name: "Pastillas de Freno Delanteras", price: 24.00, img: "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=400&q=80" },
+          { id: 4, category: "Filtros", name: "Filtro de Aceite Universal", price: 6.00, img: "https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=400&q=80" },
+          { id: 5, category: "Baterías", name: "Batería Titán 700A", price: 78.00, img: "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=400&q=80" },
+          { id: 6, category: "Aceites", name: "Refrigerante ACDelco Galón", price: 14.00, img: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=400&q=80" }
+        ]
+      },
+      comida: {
+        name: "Burger Station Express",
+        phone: "+584120000000",
+        currency: "$",
+        logoIcon: "fa-burger",
+        categories: ["Todos", "Hamburguesas", "Combos", "Bebidas"],
+        products: [
+          { id: 101, category: "Hamburguesas", name: "Doble Cheeseburger Especial", price: 8.00, img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80" },
+          { id: 102, category: "Combos", name: "Combo Station (Burger + Papas + Soda)", price: 11.50, img: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=400&q=80" },
+          { id: 103, category: "Hamburguesas", name: "Crispy Chicken Bacon", price: 7.50, img: "https://images.unsplash.com/photo-1625813506062-0aeb1d7a094b?auto=format&fit=crop&w=400&q=80" },
+          { id: 104, category: "Bebidas", name: "Papas Rústicas con Cheddar", price: 4.50, img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=400&q=80" }
+        ]
+      },
+      farmacia: {
+        name: "FarmaSalud Vital",
+        phone: "+584120000000",
+        currency: "$",
+        logoIcon: "fa-pills",
+        categories: ["Todos", "Dolor & Fiebre", "Gripe", "Vitaminas"],
+        products: [
+          { id: 201, category: "Dolor & Fiebre", name: "Ibuprofeno 400mg (10 Tab)", price: 2.50, img: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=400&q=80" },
+          { id: 202, category: "Vitaminas", name: "Vitamina C 1000mg Efervescente", price: 5.00, img: "https://images.unsplash.com/photo-1550572017-edd951aa8f72?auto=format&fit=crop&w=400&q=80" },
+          { id: 203, category: "Gripe", name: "Antigripal Noche & Día", price: 4.00, img: "https://images.unsplash.com/photo-1471864190281-a93a3070b6de?auto=format&fit=crop&w=400&q=80" },
+          { id: 204, category: "Dolor & Fiebre", name: "Acetaminofén 500mg (20 Tab)", price: 3.00, img: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=400&q=80" }
+        ]
+      }
+    };
+
+    let currentNiche = "repuestos";
+    let activeCategory = "Todos";
+    let cart = {}; // { productId: qty }
+
+    function switchNiche(nicheKey) {
+      currentNiche = nicheKey;
+      activeCategory = "Todos";
+      cart = {};
+      const data = DATABASE[nicheKey];
+      
+      document.getElementById("bizName").innerText = data.name;
+      document.getElementById("bizLogo").innerHTML = `<i class="fa-solid ${data.logoIcon}"></i>`;
+      
+      renderCategories();
+      renderProducts();
+      updateCartUI();
+    }
+
+    function renderCategories() {
+      const data = DATABASE[currentNiche];
+      const container = document.getElementById("categoryPills");
+      container.innerHTML = data.categories.map(cat => `
+        <button onclick="setCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${activeCategory === cat ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+          ${cat}
+        </button>
+      `).join("");
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      renderCategories();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const data = DATABASE[currentNiche];
+      const query = document.getElementById("searchInput").value.toLowerCase();
+      const container = document.getElementById("productsGrid");
+
+      const filtered = data.products.filter(p => {
+        const matchesCat = (activeCategory === "Todos" || p.category === activeCategory);
+        const matchesQuery = p.name.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-2 py-10 text-center text-xs text-slate-400">No encontramos productos con ese nombre.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const qty = cart[p.id] || 0;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between">
+            <div class="relative bg-slate-100 aspect-square overflow-hidden">
+              <img src="${p.img}" alt="${p.name}" class="w-full h-full object-cover">
+              <span class="absolute top-2 left-2 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md backdrop-blur-sm">
+                ${data.currency}${p.price.toFixed(2)}
+              </span>
+            </div>
+            <div class="p-3 flex-1 flex flex-col justify-between">
+              <div>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">${p.category}</span>
+                <h3 class="font-bold text-xs text-slate-800 line-clamp-2 mt-0.5">${p.name}</h3>
+              </div>
+              <div class="mt-3">
+                ${qty > 0 ? `
+                  <div class="flex items-center justify-between bg-slate-100 rounded-xl p-1">
+                    <button onclick="changeQty(${p.id}, -1)" class="w-6 h-6 rounded-lg bg-white text-slate-700 font-bold flex items-center justify-center shadow-xs text-xs">-</button>
+                    <span class="text-xs font-extrabold text-slate-800">${qty}</span>
+                    <button onclick="changeQty(${p.id}, 1)" class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center shadow-xs text-xs">+</button>
+                  </div>
+                ` : `
+                  <button onclick="changeQty(${p.id}, 1)" class="w-full py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl font-bold text-xs flex items-center justify-center space-x-1 transition-all">
+                    <i class="fa-solid fa-plus text-[10px]"></i>
+                    <span>Añadir</span>
+                  </button>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function filterProducts() {
+      renderProducts();
+    }
+
+    function changeQty(productId, delta) {
+      const current = cart[productId] || 0;
+      const next = current + delta;
+      if (next <= 0) {
+        delete cart[productId];
+      } else {
+        cart[productId] = next;
+      }
+      renderProducts();
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const data = DATABASE[currentNiche];
+      let totalCount = 0;
+      let totalPrice = 0;
+
+      for (const [id, qty] of Object.entries(cart)) {
+        const prod = data.products.find(p => p.id == id);
+        if (prod) {
+          totalCount += qty;
+          totalPrice += prod.price * qty;
+        }
+      }
+
+      const bar = document.getElementById("cartBar");
+      if (totalCount > 0) {
+        bar.classList.remove("hidden");
+        document.getElementById("cartCountBadge").innerText = totalCount;
+        document.getElementById("cartTotalDisplay").innerText = `${data.currency}${totalPrice.toFixed(2)}`;
+        document.getElementById("modalTotalDisplay").innerText = `${data.currency}${totalPrice.toFixed(2)}`;
+      } else {
+        bar.classList.add("hidden");
+        closeCheckoutModal();
+      }
+    }
+
+    function openCheckoutModal() {
+      const data = DATABASE[currentNiche];
+      const listContainer = document.getElementById("cartItemsList");
+      
+      let html = "";
+      for (const [id, qty] of Object.entries(cart)) {
+        const prod = data.products.find(p => p.id == id);
+        if (prod) {
+          html += `
+            <div class="py-2.5 flex items-center justify-between text-xs">
+              <div>
+                <span class="font-bold text-slate-800">${prod.name}</span>
+                <p class="text-[10px] text-slate-400">${data.currency}${prod.price.toFixed(2)} c/u</p>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="font-semibold text-slate-500">x${qty}</span>
+                <span class="font-extrabold text-slate-900">${data.currency}${(prod.price * qty).toFixed(2)}</span>
+              </div>
+            </div>
+          `;
+        }
+      }
+      listContainer.innerHTML = html;
+      document.getElementById("checkoutModal").classList.remove("hidden");
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById("checkoutModal").classList.add("hidden");
+    }
+
+    function sendOrderViaWhatsApp() {
+      const name = document.getElementById("custName").value.trim();
+      const delivery = document.getElementById("custDelivery").value;
+      const payment = document.getElementById("custPayment").value;
+      const address = document.getElementById("custAddress").value.trim();
+
+      if (!name) {
+        alert("Por favor escribe tu nombre para el pedido.");
+        document.getElementById("custName").focus();
+        return;
+      }
+
+      const data = DATABASE[currentNiche];
+      let itemsText = "";
+      let total = 0;
+
+      for (const [id, qty] of Object.entries(cart)) {
+        const prod = data.products.find(p => p.id == id);
+        if (prod) {
+          itemsText += `• ${qty}x ${prod.name} (${data.currency}${(prod.price * qty).toFixed(2)})\n`;
+          total += prod.price * qty;
+        }
+      }
+
+      // Mensaje formateado para WhatsApp
+      const message = 
+`🛒 *NUEVO PEDIDO DESDE EL CATÁLOGO*
+----------------------------------
+*Cliente:* ${name}
+*Entrega:* ${delivery}
+*Dirección:* ${address || "No especificada"}
+*Método de Pago:* ${payment}
+
+📋 *DETALLE DEL PEDIDO:*
+${itemsText}
+💰 *TOTAL A PAGAR: ${data.currency}${total.toFixed(2)}*
+----------------------------------
+_Enviado desde el Catálogo Móvil_`;
+
+      const targetPhone = "584120000000"; // Aquí va el número del dueño del negocio
+      const url = `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
+      
+      // Abrir WhatsApp en el teléfono del cliente
+      window.open(url, "_blank");
+    }
+
+    function openWhatsAppDirect() {
+      window.open("https://wa.me/584120000000?text=Hola,%20tengo%20una%20consulta", "_blank");
+    }
+
+    // Inicializar
+    switchNiche("repuestos");
+  </script>
+</body>
+</html>
